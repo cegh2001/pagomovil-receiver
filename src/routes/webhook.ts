@@ -6,7 +6,7 @@ export const webhookRoutes = new Hono<{ Bindings: Bindings }>()
 webhookRoutes.post('/pagomovil', async (c) => {
   const data = await c.req.json<PaymentPayload>()
 
-  if (!data.bank || data.amount_bs === undefined || !data.phone_number || !data.date) {
+  if (!data.bank || data.amount_bs === undefined || (!data.phone_number && !data.reference) || !data.date) {
     return c.json({ ok: false, error: 'Invalid payload: Missing required fields' }, 400)
   }
 
@@ -21,7 +21,7 @@ webhookRoutes.post('/pagomovil', async (c) => {
       data.bank,
       data.amount_bs,
       data.raw_amount || String(data.amount_bs),
-      data.phone_number,
+      data.phone_number ?? '',
       data.phone_prefix || null,
       data.phone_last_digits || null,
       data.reference || null,

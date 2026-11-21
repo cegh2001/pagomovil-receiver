@@ -10,7 +10,7 @@ export type PaymentPayload = {
   bank: string
   amount_bs: number
   raw_amount: string
-  phone_number: string
+  phone_number?: string | null
   phone_prefix?: string | null
   phone_last_digits?: string | null
   reference?: string | null
