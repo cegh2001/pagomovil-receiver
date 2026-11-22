@@ -6,9 +6,51 @@ export const verifyRoutes = new Hono<{ Bindings: Bindings }>()
 function parseExpectedAmount(raw: number | string | undefined | null): number | null {
   if (raw === undefined || raw === null) return null
   if (typeof raw === 'number') return isNaN(raw) ? null : raw
-  const clean = String(raw).trim().replace(',', '.')
+  let clean = String(raw).trim()
+  if (clean.includes('.') && clean.includes(',')) {
+    clean = clean.replace(/\./g, '').replace(',', '.')
+  } else {
+    clean = clean.replace(',', '.')
+  }
   const num = parseFloat(clean)
   return isNaN(num) ? null : num
+}
+
+function buildDateVariants(fecha: string): string[] | null {
+  const trimmed = fecha.trim()
+  // Match YYYY-MM-DD or YYYY/MM/DD
+  let m = trimmed.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/)
+  let dd: string, mm: string, yyyy: string
+  if (m) {
+    yyyy = m[1]
+    mm = m[2].padStart(2, '0')
+    dd = m[3].padStart(2, '0')
+  } else {
+    // Match DD/MM/YYYY, DD-MM-YYYY, DD/MM/YY, DD-MM-YY
+    m = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/)
+    if (!m) return null
+    dd = m[1].padStart(2, '0')
+    mm = m[2].padStart(2, '0')
+    yyyy = m[3].length === 2 ? `20${m[3]}` : m[3]
+  }
+  const yy = yyyy.slice(-2)
+  return Array.from(new Set([
+    `${dd}/${mm}/${yyyy}`,
+    `${dd}-${mm}-${yy}`,
+    `${dd}-${mm}-${yyyy}`,
+    `${dd}/${mm}/${yy}`,
+    `${yyyy}-${mm}-${dd}`
+  ]))
+}
+
+function appendDateFilter(fecha: string, params: any[]): string {
+  const variants = buildDateVariants(fecha)
+  if (variants && variants.length > 0) {
+    params.push(...variants)
+    return ` AND date IN (${variants.map(() => '?').join(', ')})`
+  }
+  params.push(`%${fecha.trim()}%`)
+  return ` AND date LIKE ?`
 }
 
 function extractLast4Digits(phone?: string, explicitLast4?: string): string | null {
@@ -61,8 +103,7 @@ verifyRoutes.post('/verificar', async (c) => {
     }
 
     if (fecha) {
-      query += ` AND date LIKE ?`
-      params.push(`%${fecha.trim()}%`)
+      query += appendDateFilter(fecha, params)
     }
 
     query += ` ORDER BY received_at DESC LIMIT 1`
@@ -97,8 +138,7 @@ verifyRoutes.post('/verificar', async (c) => {
     }
 
     if (fecha) {
-      query += ` AND date LIKE ?`
-      params.push(`%${fecha.trim()}%`)
+      query += appendDateFilter(fecha, params)
     }
 
     query += ` ORDER BY received_at DESC LIMIT 1`
@@ -173,8 +213,7 @@ verifyRoutes.post('/consultar', async (c) => {
       params.push(banco.trim().toUpperCase())
     }
     if (fecha) {
-      query += ` AND date LIKE ?`
-      params.push(`%${fecha.trim()}%`)
+      query += appendDateFilter(fecha, params)
     }
     query += ` ORDER BY received_at DESC LIMIT 1`
     pago = await c.env.DB.prepare(query).bind(...params).first<PagoEntity>()
@@ -190,8 +229,7 @@ verifyRoutes.post('/consultar', async (c) => {
       params.push(banco.trim().toUpperCase())
     }
     if (fecha) {
-      query += ` AND date LIKE ?`
-      params.push(`%${fecha.trim()}%`)
+      query += appendDateFilter(fecha, params)
     }
     query += ` ORDER BY received_at DESC LIMIT 1`
     pago = await c.env.DB.prepare(query).bind(...params).first<PagoEntity>()
