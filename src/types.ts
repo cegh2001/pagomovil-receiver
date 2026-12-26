@@ -30,6 +30,8 @@ export type VerifyRequest = {
   banco?: string
   claimId?: string
   claim_id?: string
+  dry_run?: boolean
+  dryRun?: boolean
 }
 
 export type PagoEntity = {

@@ -678,4 +678,138 @@ describe('verifyRoutes', () => {
     assert.equal(consultJson.pago.claim_id, 'arepafit-uuid-123')
     db.close()
   })
+
+  it('supports dry_run: true via reference without consuming the payment, then allows real claim', async () => {
+    const { db, request, insertPago } = createTestApp()
+    const id = insertPago({
+      bank: 'BDV',
+      amount_bs: 2847.67,
+      phone_number: '0412-9897838',
+      phone_last_digits: '7838',
+      reference: '014188014188'
+    })
+
+    const dryRes = await request('/api/pagos/verificar', {
+      referencia: '88014188',
+      telefono: '04129897838',
+      montoEsperado: 2847.67,
+      banco: 'BDV',
+      dry_run: true
+    })
+    assert.equal(dryRes.status, 200)
+    const dryJson = await dryRes.json()
+    assert.equal(dryJson.verificado, true)
+    assert.equal(dryJson.dry_run, true)
+    assert.equal(dryJson.metodo_coincidencia, 'referencia')
+    assert.equal(dryJson.pago.id, id)
+
+    const afterDry = db.prepare('SELECT used, used_at, claim_id FROM pagos WHERE id = ?').get(id) as {
+      used: number
+      used_at: string | null
+      claim_id: string | null
+    }
+    assert.equal(afterDry.used, 0)
+    assert.equal(afterDry.used_at, null)
+    assert.equal(afterDry.claim_id, null)
+
+    const realRes = await request('/api/pagos/verificar', {
+      referencia: '88014188',
+      telefono: '04129897838',
+      montoEsperado: 2847.67,
+      banco: 'BDV',
+      claim_id: 've-sub-1'
+    })
+    assert.equal(realRes.status, 200)
+    const realJson = await realRes.json()
+    assert.equal(realJson.verificado, true)
+    assert.equal(realJson.dry_run, undefined)
+    assert.equal(realJson.pago.id, id)
+
+    const afterReal = db.prepare('SELECT used, claim_id FROM pagos WHERE id = ?').get(id) as {
+      used: number
+      claim_id: string | null
+    }
+    assert.equal(afterReal.used, 1)
+    assert.equal(afterReal.claim_id, 've-sub-1')
+    db.close()
+  })
+
+  it('supports dry_run: true via phone-only fallback and returns 404 once used', async () => {
+    const { db, request, insertPago } = createTestApp()
+    const id = insertPago({
+      bank: 'BANCAMIGA',
+      amount_bs: 1500.0,
+      reference: null,
+      phone_number: '0414-5551234',
+      phone_last_digits: '1234'
+    })
+
+    const dryRes = await request('/api/pagos/verificar', {
+      telefono: '04145551234',
+      montoEsperado: 1500.0,
+      banco: 'BANCAMIGA',
+      dry_run: true
+    })
+    assert.equal(dryRes.status, 200)
+    const dryJson = await dryRes.json()
+    assert.equal(dryJson.verificado, true)
+    assert.equal(dryJson.dry_run, true)
+    assert.equal(dryJson.metodo_coincidencia, 'telefono_monto')
+    assert.equal(dryJson.pago.id, id)
+
+    const stored = db.prepare('SELECT used FROM pagos WHERE id = ?').get(id) as { used: number }
+    assert.equal(stored.used, 0)
+
+    const claimRes = await request('/api/pagos/verificar', {
+      telefono: '04145551234',
+      montoEsperado: 1500.0,
+      banco: 'BANCAMIGA',
+      claim_id: 've-sub-2'
+    })
+    assert.equal(claimRes.status, 200)
+
+    const dryAfterUsed = await request('/api/pagos/verificar', {
+      telefono: '04145551234',
+      montoEsperado: 1500.0,
+      banco: 'BANCAMIGA',
+      dry_run: true
+    })
+    assert.equal(dryAfterUsed.status, 404)
+    db.close()
+  })
+
+  it('supports camelCase dryRun: true and consumes normally on dry_run: false', async () => {
+    const { db, request, insertPago } = createTestApp()
+    const id = insertPago({
+      bank: 'BDV',
+      amount_bs: 500.0,
+      reference: '000012345678'
+    })
+
+    const dryRes = await request('/api/pagos/verificar', {
+      referencia: '12345678',
+      montoEsperado: 500.0,
+      dryRun: true
+    })
+    assert.equal(dryRes.status, 200)
+    const dryJson = await dryRes.json()
+    assert.equal(dryJson.dry_run, true)
+
+    const stillUnused = db.prepare('SELECT used FROM pagos WHERE id = ?').get(id) as { used: number }
+    assert.equal(stillUnused.used, 0)
+
+    const consumeRes = await request('/api/pagos/verificar', {
+      referencia: '12345678',
+      montoEsperado: 500.0,
+      dry_run: false
+    })
+    assert.equal(consumeRes.status, 200)
+    const consumeJson = await consumeRes.json()
+    assert.equal(consumeJson.verificado, true)
+    assert.equal(consumeJson.dry_run, undefined)
+
+    const nowUsed = db.prepare('SELECT used FROM pagos WHERE id = ?').get(id) as { used: number }
+    assert.equal(nowUsed.used, 1)
+    db.close()
+  })
 })

@@ -147,6 +147,7 @@ Send both `referencia` (if entered by customer) and `telefono` (full or last 4 d
 * `fecha`: (Optional) Date filter (`dd/MM/yyyy` or `dd-MM-yy`).
 * `banco`: (Optional) Bank filter (`BDV`, `BFC`, `BANCAMIGA`).
 * `claimId` / `claim_id`: (Optional, or pass the `Idempotency-Key` header) Client-side idempotency key (max 128 chars). Accepts both camelCase (`claimId`) and snake_case (`claim_id`). Retrying with the same key and matching criteria returns `200 OK` with `idempotente: true` and the original payment instead of `404` after a timeout or client error. Reusing the same key with different payment criteria returns `409 Conflict`. Requires running `npm run db:migrate:claim:remote` on existing D1 databases.
+* `dry_run` / `dryRun`: (Optional, default `false`) Read-only check mode. When `true`, runs the exact same `used = 0` matching cascade and returns `200 OK` with `dry_run: true` (or `404`) without marking the payment as used or recording a `claim_id`.
 
 #### Successful Response (`200 OK`):
 ```json

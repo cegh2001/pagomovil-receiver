@@ -237,6 +237,7 @@ verifyRoutes.post('/verificar', async (c) => {
   }
 
   const { referencia, telefono, telefonoUltimos4, montoEsperado, fecha, banco } = body
+  const isDryRun = body.dry_run === true || body.dryRun === true
 
   const expectedAmount = parseExpectedAmount(montoEsperado)
   if (expectedAmount === null) {
@@ -368,6 +369,17 @@ verifyRoutes.post('/verificar', async (c) => {
   // Si después de la cascada no encontramos ningún pago disponible
   if (!pago) {
     return c.json(buildNotFoundResponse(cleanRef, phoneLast4, expectedAmount, fecha), 404)
+  }
+
+  // Modo solo lectura: confirma disponibilidad sin marcar el pago como utilizado
+  if (isDryRun) {
+    return c.json({
+      verificado: true,
+      dry_run: true,
+      metodo_coincidencia: matchMethod,
+      mensaje: 'Pago disponible encontrado (modo dry_run, no marcado como utilizado)',
+      pago: formatVerifiedPago(pago)
+    })
   }
 
   // -------------------------------------------------------------
