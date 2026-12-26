@@ -57,6 +57,11 @@ Create the tables and indexes:
   ```bash
   npm run db:migrate:remote
   ```
+* **Upgrading an existing D1 database for idempotent `claimId` support:**
+  ```bash
+  npm run db:migrate:claim:local
+  npm run db:migrate:claim:remote
+  ```
 
 ### 5. Configure Secrets
 Set the secret authorization token that the Android app and API clients will use:
@@ -131,15 +136,17 @@ Send both `referencia` (if entered by customer) and `telefono` (full or last 4 d
   "telefono": "04129897838",
   "montoEsperado": 100.00,
   "fecha": "12/11/2026",
-  "banco": "BANCAMIGA"
+  "banco": "BANCAMIGA",
+  "claimId": "order-12345"
 }
 ```
 
 * `referencia`: (Optional) Last 4 to 12 digits of the transaction.
 * `telefono`: (Optional) Full customer phone number (`04129897838`) or just the last 4 digits (`7838`).
-* `montoEsperado`: (Required) Exact amount in Bs. (number or string `"100.00"`).
+* `montoEsperado`: (Required) Exact positive amount in Bs. (number or string `"100.00"`, `"2.847,67"`, or `"2,847.67"`).
 * `fecha`: (Optional) Date filter (`dd/MM/yyyy` or `dd-MM-yy`).
 * `banco`: (Optional) Bank filter (`BDV`, `BFC`, `BANCAMIGA`).
+* `claimId`: (Optional, or pass the `Idempotency-Key` header) Client-side idempotency key (max 128 chars). Retrying with the same `claimId` and matching criteria returns `200 OK` with `idempotente: true` and the original payment instead of `404` after a timeout or client error. Reusing the same `claimId` with different payment criteria returns `409 Conflict`. Requires running `npm run db:migrate:claim:remote` on existing D1 databases.
 
 #### Successful Response (`200 OK`):
 ```json
@@ -165,7 +172,7 @@ Send both `referencia` (if entered by customer) and `telefono` (full or last 4 d
 ---
 
 ### 3. Read-Only Query & Admin Endpoints
-* `POST /api/pagos/consultar`: Checks if a payment exists and whether it has been used, without modifying `used` state.
+* `POST /api/pagos/consultar`: Checks if a payment exists and whether it has been used, without modifying `used` state. Accepts the same optional filters (`referencia`, `telefono`/`telefonoUltimos4`, `montoEsperado`, `fecha`, `banco`, and `claimId` / `Idempotency-Key`).
 * `GET /api/pagos/recientes?limit=25`: Lists latest received payments and status.
 * `GET /api/pagos/stats`: Returns count of total, used, and pending payments.
 * `GET /health`: Public health check endpoint.

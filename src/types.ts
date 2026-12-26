@@ -25,9 +25,10 @@ export type VerifyRequest = {
   referencia?: string
   telefono?: string
   telefonoUltimos4?: string
-  montoEsperado: number | string
+  montoEsperado?: number | string
   fecha?: string
   banco?: string
+  claimId?: string
 }
 
 export type PagoEntity = {
@@ -46,5 +47,7 @@ export type PagoEntity = {
   received_at: number
   used: number
   used_at: string | null
+  claim_id?: string | null
+  match_method?: 'referencia' | 'telefono_monto' | string | null
   created_at: string
 }

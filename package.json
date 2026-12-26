@@ -8,6 +8,9 @@
     "deploy": "wrangler deploy --minify",
     "db:migrate:local": "wrangler d1 execute pagomovil-db --local --file=./schema.sql",
     "db:migrate:remote": "wrangler d1 execute pagomovil-db --remote --file=./schema.sql",
+    "db:migrate:claim:local": "wrangler d1 execute pagomovil-db --local --file=./migrations/0001_add_claim_id.sql",
+    "db:migrate:claim:remote": "wrangler d1 execute pagomovil-db --remote --file=./migrations/0001_add_claim_id.sql",
+    "test": "node --test test/verify.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [

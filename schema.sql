@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS pagos (
     received_at INTEGER NOT NULL,
     used INTEGER NOT NULL DEFAULT 0,
     used_at TEXT,
+    claim_id TEXT,
+    match_method TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -32,3 +34,7 @@ WHERE reference IS NOT NULL;
 -- Unique index fallback for banks without reference (BFC) using phone, amount, and raw notification body
 CREATE UNIQUE INDEX IF NOT EXISTS idx_pagos_unique_noref ON pagos(phone_number, amount_bs, date, raw_body)
 WHERE reference IS NULL;
+
+-- Unique index for idempotent payment claims (prevents burning payments on client retries)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_pagos_claim_id ON pagos(claim_id)
+WHERE claim_id IS NOT NULL;
