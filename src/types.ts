@@ -29,6 +29,7 @@ export type VerifyRequest = {
   fecha?: string
   banco?: string
   claimId?: string
+  claim_id?: string
 }
 
 export type PagoEntity = {

@@ -243,7 +243,11 @@ verifyRoutes.post('/verificar', async (c) => {
     return c.json({ verificado: false, motivo: 'montoEsperado numérico positivo es requerido' }, 400)
   }
 
-  const claimIdResult = normalizeClaimId(body.claimId, c.req.header('Idempotency-Key'))
+  const bodyClaimId =
+    typeof body.claimId === 'string' && body.claimId.trim()
+      ? body.claimId
+      : body.claim_id
+  const claimIdResult = normalizeClaimId(bodyClaimId, c.req.header('Idempotency-Key'))
   if (claimIdResult.invalid) {
     return c.json({ verificado: false, motivo: 'claimId no puede exceder 128 caracteres' }, 400)
   }
@@ -438,7 +442,11 @@ verifyRoutes.post('/consultar', async (c) => {
 
   const { referencia, telefono, telefonoUltimos4, montoEsperado, fecha, banco } = body
 
-  const claimIdResult = normalizeClaimId(body.claimId, c.req.header('Idempotency-Key'))
+  const bodyClaimId =
+    typeof body.claimId === 'string' && body.claimId.trim()
+      ? body.claimId
+      : body.claim_id
+  const claimIdResult = normalizeClaimId(bodyClaimId, c.req.header('Idempotency-Key'))
   if (claimIdResult.invalid) {
     return c.json({ encontrado: false, mensaje: 'claimId no puede exceder 128 caracteres' }, 400)
   }

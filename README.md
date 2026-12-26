@@ -146,7 +146,7 @@ Send both `referencia` (if entered by customer) and `telefono` (full or last 4 d
 * `montoEsperado`: (Required) Exact positive amount in Bs. (number or string `"100.00"`, `"2.847,67"`, or `"2,847.67"`).
 * `fecha`: (Optional) Date filter (`dd/MM/yyyy` or `dd-MM-yy`).
 * `banco`: (Optional) Bank filter (`BDV`, `BFC`, `BANCAMIGA`).
-* `claimId`: (Optional, or pass the `Idempotency-Key` header) Client-side idempotency key (max 128 chars). Retrying with the same `claimId` and matching criteria returns `200 OK` with `idempotente: true` and the original payment instead of `404` after a timeout or client error. Reusing the same `claimId` with different payment criteria returns `409 Conflict`. Requires running `npm run db:migrate:claim:remote` on existing D1 databases.
+* `claimId` / `claim_id`: (Optional, or pass the `Idempotency-Key` header) Client-side idempotency key (max 128 chars). Accepts both camelCase (`claimId`) and snake_case (`claim_id`). Retrying with the same key and matching criteria returns `200 OK` with `idempotente: true` and the original payment instead of `404` after a timeout or client error. Reusing the same key with different payment criteria returns `409 Conflict`. Requires running `npm run db:migrate:claim:remote` on existing D1 databases.
 
 #### Successful Response (`200 OK`):
 ```json
@@ -172,7 +172,7 @@ Send both `referencia` (if entered by customer) and `telefono` (full or last 4 d
 ---
 
 ### 3. Read-Only Query & Admin Endpoints
-* `POST /api/pagos/consultar`: Checks if a payment exists and whether it has been used, without modifying `used` state. Accepts the same optional filters (`referencia`, `telefono`/`telefonoUltimos4`, `montoEsperado`, `fecha`, `banco`, and `claimId` / `Idempotency-Key`).
+* `POST /api/pagos/consultar`: Checks if a payment exists and whether it has been used, without modifying `used` state. Accepts the same optional filters (`referencia`, `telefono`/`telefonoUltimos4`, `montoEsperado`, `fecha`, `banco`, and `claimId` / `claim_id` / `Idempotency-Key`).
 * `GET /api/pagos/recientes?limit=25`: Lists latest received payments and status.
 * `GET /api/pagos/stats`: Returns count of total, used, and pending payments.
 * `GET /health`: Public health check endpoint.

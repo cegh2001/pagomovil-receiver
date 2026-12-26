@@ -631,4 +631,51 @@ describe('verifyRoutes', () => {
     assert.equal(byClaimJson.pago.claim_id, 'consult-claim-1')
     db.close()
   })
+
+  it('supports snake_case claim_id matching ArepaFit payload in /verificar and /consultar', async () => {
+    const { db, request, insertPago } = createTestApp()
+    const id = insertPago({
+      bank: 'BDV',
+      amount_bs: 2847.67,
+      phone_number: '0412-9897838',
+      phone_last_digits: '7838',
+      reference: '014188014188'
+    })
+
+    const first = await request('/api/pagos/verificar', {
+      claim_id: 'arepafit-uuid-123',
+      referencia: '88014188',
+      telefono: '04129897838',
+      montoEsperado: 2847.67,
+      banco: 'BDV'
+    })
+    assert.equal(first.status, 200)
+    const firstJson = await first.json()
+    assert.equal(firstJson.verificado, true)
+    assert.equal(firstJson.pago.id, id)
+
+    const replay = await request('/api/pagos/verificar', {
+      claim_id: 'arepafit-uuid-123',
+      referencia: '88014188',
+      telefono: '04129897838',
+      montoEsperado: 2847.67,
+      banco: 'BDV'
+    })
+    assert.equal(replay.status, 200)
+    const replayJson = await replay.json()
+    assert.equal(replayJson.verificado, true)
+    assert.equal(replayJson.idempotente, true)
+    assert.equal(replayJson.pago.id, id)
+
+    const consult = await request('/api/pagos/consultar', {
+      claim_id: 'arepafit-uuid-123'
+    })
+    assert.equal(consult.status, 200)
+    const consultJson = await consult.json()
+    assert.equal(consultJson.encontrado, true)
+    assert.equal(consultJson.usado, true)
+    assert.equal(consultJson.pago.id, id)
+    assert.equal(consultJson.pago.claim_id, 'arepafit-uuid-123')
+    db.close()
+  })
 })
